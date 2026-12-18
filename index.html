@@ -1,0 +1,849 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Bloco de Notas GSM</title>
+  <style>
+    :root {
+      --bg-app: #6062b8;
+      --header-bg: #7c7fd4;
+      --header-text: #ffffff;
+      --notebook-bg: #ffffff;
+      --text-color: #1e293b;
+      --line-color: rgba(96, 98, 184, 0.35);
+      --border-color: #4b4da3;
+      --dropdown-bg: #ffffff;
+      --dropdown-text: #081321;
+    }
+
+    body.dark-mode {
+      --bg-app: #101226;
+      --header-bg: #1c1e42;
+      --header-text: #dcdffd;
+      --notebook-bg: #0d0f1a;
+      --text-color: #f1f5f9;
+      --line-color: rgba(255, 255, 255, 0.08);
+      --border-color: #2b2e5c;
+      --dropdown-bg: #101a28;
+      --dropdown-text: #f1f5f9;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+    html, body { width: 100%; height: 100dvh; overflow: hidden; background: var(--bg-app); color: var(--text-color); }
+
+    .app-shell { display: flex; flex-direction: column; height: 100dvh; padding: 8px; gap: 8px; }
+
+    .topbar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+      background: linear-gradient(135deg, #ff5e00 0%, #ff7300 100%);
+      color: #fff; padding: 8px 12px; border-radius: 8px; border: 1px solid #d94e00;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.25); flex-shrink: 0;
+    }
+    .topbar-left, .topbar-right { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .brand { font-size: 0.98rem; font-weight: 800; letter-spacing: 0.5px; text-transform: uppercase; }
+
+    .btn {
+      background: rgba(255,255,255,0.22); color: #fff; border: 1px solid rgba(255,255,255,0.4);
+      border-radius: 6px; padding: 6px 10px; font-size: 0.78rem; font-weight: 700; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
+    }
+    .btn:hover { filter: brightness(1.08); }
+    .btn.primary { background: #10b981; border-color: #059669; }
+    .btn.danger { background: #e11d48; border-color: #be123c; }
+    .btn.ghost { background: var(--notebook-bg); color: var(--text-color); border-color: var(--border-color); }
+
+    .sort-select {
+      height: 30px; padding: 0 8px; border-radius: 6px; font-size: 0.78rem; font-weight: 600;
+      background: var(--notebook-bg); color: var(--text-color); border: 1px solid var(--border-color);
+    }
+
+    .sync-badge { font-size: 0.68rem; padding: 3px 8px; border-radius: 10px; font-weight: 700; background: #64748b; color: #fff; }
+    .sync-badge.online { background: #10b981; }
+    .sync-badge.syncing { background: #f59e0b; }
+    .user-pill { font-size: 0.72rem; font-weight: 600; max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    .grid-view {
+      flex: 1; overflow-y: auto; background: var(--notebook-bg); border-radius: 8px;
+      border: 1px solid var(--border-color); padding: 10px;
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+      grid-auto-rows: 156px; gap: 8px; align-content: start;
+    }
+    .empty-msg { grid-column: 1 / -1; text-align: center; padding: 40px 16px; opacity: 0.7; font-size: 0.92rem; }
+
+    .mini-card {
+      border-radius: 8px; border: 1px solid rgba(0,0,0,0.16); padding: 7px 8px;
+      display: flex; flex-direction: column; justify-content: space-between; cursor: pointer;
+      color: #1e293b; box-shadow: 0 2px 6px rgba(0,0,0,0.1); overflow: hidden;
+    }
+    .mini-card:hover { transform: translateY(-2px); }
+    .mini-title { font-size: 0.78rem; font-weight: 800; border-bottom: 1px solid rgba(0,0,0,0.12); padding-bottom: 3px; margin-bottom: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .mini-body { flex: 1; font-size: 0.68rem; line-height: 1.28; opacity: 0.85; overflow: hidden; white-space: pre-wrap; word-break: break-word; }
+    .mini-locked { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-weight: 700; font-size: 0.66rem; text-transform: uppercase; }
+    .mini-footer { display: flex; align-items: center; justify-content: space-between; margin-top: 4px; padding-top: 4px; border-top: 1px dashed rgba(0,0,0,0.15); font-size: 0.62rem; font-weight: 600; }
+    .mini-actions { display: flex; gap: 3px; }
+    .mini-btn { background: rgba(255,255,255,0.75); border: 1px solid rgba(0,0,0,0.18); border-radius: 4px; padding: 2px 5px; font-size: 0.66rem; cursor: pointer; color: #1e293b; font-weight: 700; }
+
+    .editor-view { display: none; flex: 1; flex-direction: column; background: var(--notebook-bg); border-radius: 8px; border: 1px solid var(--border-color); overflow: hidden; min-height: 0; }
+    .editor-view.show { display: flex; }
+    .editor-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; background: rgba(0,0,0,0.04); border-bottom: 1px solid var(--border-color); }
+    .palette { display: flex; gap: 5px; flex-wrap: wrap; }
+    .swatch { width: 22px; height: 22px; border-radius: 50%; border: 2px solid rgba(0,0,0,0.25); cursor: pointer; }
+    .swatch.selected { box-shadow: 0 0 0 2px #fff, 0 0 0 4px #2563eb; }
+    .lock-toggle { display: inline-flex; align-items: center; gap: 5px; font-size: 0.78rem; font-weight: 700; cursor: pointer; padding: 4px 8px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--notebook-bg); color: var(--text-color); }
+    .autosave-hint { font-size: 0.72rem; font-weight: 700; opacity: 0.85; padding: 2px 6px; border-radius: 4px; }
+    .fmt-bar { display: inline-flex; align-items: center; gap: 3px; flex-wrap: wrap; padding-left: 6px; border-left: 1px solid var(--border-color); }
+    .fmt-btn {
+      min-width: 26px; height: 26px; padding: 0 5px; border-radius: 5px;
+      border: 1px solid var(--border-color); background: var(--notebook-bg); color: var(--text-color);
+      font-size: 0.78rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+    }
+    .fmt-btn:hover { filter: brightness(0.95); }
+    .hl-wrap { display: inline-flex; align-items: center; gap: 2px; padding: 1px 3px; border-radius: 5px; border: 1px solid var(--border-color); background: var(--notebook-bg); }
+    .hl-dot { width: 16px; height: 16px; border-radius: 4px; border: 1px solid rgba(0,0,0,0.28); cursor: pointer; padding: 0; }
+    .hl-dot.none { background: linear-gradient(135deg, #fff 45%, #ef4444 45%, #ef4444 55%, #fff 55%); }
+    .paper:empty::before { content: attr(data-placeholder); color: #64748b; opacity: 0.75; pointer-events: none; }
+    .paper ul, .paper ol { padding-left: 22px; margin: 0; }
+    .sheet { flex: 1; display: flex; flex-direction: column; overflow: hidden; color: #1e293b; }
+    .title-input { width: 100%; border: none; border-bottom: 2px solid rgba(220,38,38,0.35); background: transparent; padding: 10px 16px 8px 46px; font-size: 1.1rem; font-weight: 800; color: #1e293b; outline: none; }
+    .paper {
+      flex: 1; width: 100%; border: none; outline: none; resize: none; padding: 0 16px 32px 46px;
+      font-size: 14px; line-height: 24px; color: #1e293b; background: transparent;
+      background-image:
+        linear-gradient(90deg, transparent 36px, rgba(220,38,38,0.35) 36px, rgba(220,38,38,0.35) 38px, transparent 38px),
+        linear-gradient(to bottom, transparent 23px, rgba(59,130,246,0.28) 23px, rgba(59,130,246,0.28) 24px);
+      background-size: 100% 24px; background-attachment: local;
+    }
+
+    .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.65); z-index: 2000; align-items: center; justify-content: center; padding: 12px; }
+    .modal-overlay.show { display: flex; }
+    .modal-box { background: var(--notebook-bg); color: var(--text-color); border: 1px solid var(--border-color); border-radius: 12px; padding: 16px; width: min(390px, 95vw); max-height: 90vh; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+    .modal-title { font-size: 0.95rem; font-weight: 800; border-bottom: 1px solid var(--line-color); padding-bottom: 6px; }
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field label { font-size: 0.78rem; font-weight: 700; }
+    .field input { width: 100%; padding: 7px 9px; border: 1px solid var(--border-color); border-radius: 5px; background: var(--notebook-bg); color: var(--text-color); font-size: 0.84rem; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+    .status-msg { font-size: 0.78rem; min-height: 1.2em; font-weight: 700; }
+    .status-msg.ok { color: #10b981; }
+    .status-msg.err { color: #e11d48; }
+    .checklist { max-height: 42vh; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; border-top: 1px solid var(--line-color); border-bottom: 1px solid var(--line-color); padding: 8px 0; }
+    .check-item { display: flex; align-items: center; gap: 8px; font-size: 0.82rem; cursor: pointer; }
+    .dot { width: 12px; height: 12px; border-radius: 50%; border: 1px solid rgba(0,0,0,0.3); flex-shrink: 0; }
+    .divider { border-top: 1px dashed var(--border-color); margin: 4px 0; }
+
+    #print-sheet { display: none; }
+    @media print {
+      .app-shell, .modal-overlay { display: none !important; }
+      #print-sheet { display: block !important; color: #000; background: #fff; }
+      .print-page { border: 1px solid #333; border-radius: 6px; padding: 14px 18px; margin-bottom: 14px; page-break-after: always; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .print-page:last-child { page-break-after: auto; }
+      .print-head { border-bottom: 1.5px solid #222; padding-bottom: 6px; margin-bottom: 10px; display: flex; justify-content: space-between; }
+      .print-body { white-space: pre-wrap; word-break: break-word; font-size: 10.5pt; line-height: 22px; background-image: linear-gradient(to bottom, transparent 21px, #cbd5e1 21px, #cbd5e1 22px); background-size: 100% 22px; min-height: 180px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <div class="topbar">
+      <div class="topbar-left">
+        <span class="brand">📝 Bloco de Notas GSM</span>
+        <span class="user-pill" id="user-email"></span>
+        <span class="sync-badge" id="sync-badge">● Local</span>
+      </div>
+      <div class="topbar-right">
+        <button type="button" class="btn primary" id="btn-new">＋ Nova Nota</button>
+        <button type="button" class="btn" id="btn-back" style="display:none;">⬅ Miniaturas</button>
+        <button type="button" class="btn" id="btn-sync-now" title="Sincronizar agora com o Supabase">↻ Sincronizar</button>
+        <button type="button" class="btn" id="btn-print-menu">🖨️ Imprimir</button>
+        <select id="sort-select" class="sort-select">
+          <option value="alpha_asc" selected>🔤 A → Z</option>
+          <option value="alpha_desc">🔤 Z → A</option>
+          <option value="created_desc">📅 Mais recentes</option>
+          <option value="created_asc">📅 Mais antigas</option>
+          <option value="color">🎨 Por Cor</option>
+        </select>
+        <button type="button" class="btn" id="btn-export">📥 Backup</button>
+        <button type="button" class="btn" id="btn-import">📤 Importar</button>
+        <input type="file" id="file-import" accept=".json" style="display:none;">
+        <button type="button" class="btn" id="btn-theme">🌙</button>
+        <button type="button" class="btn" id="btn-auth">🛡️ Config</button>
+      </div>
+    </div>
+
+    <div class="grid-view" id="grid-view"></div>
+
+    <div class="editor-view" id="editor-view">
+      <div class="editor-controls">
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+          <div class="palette" id="palette"></div>
+          <div class="fmt-bar" id="fmt-bar" title="Formatação básica">
+            <button type="button" class="fmt-btn" data-cmd="bold" title="Negrito"><b>B</b></button>
+            <button type="button" class="fmt-btn" data-cmd="italic" title="Itálico"><i>I</i></button>
+            <button type="button" class="fmt-btn" data-cmd="underline" title="Sublinhado"><u>U</u></button>
+            <button type="button" class="fmt-btn" data-cmd="insertOrderedList" title="Lista numerada">1.</button>
+            <button type="button" class="fmt-btn" data-cmd="insertUnorderedList" title="Lista com marcadores">•</button>
+            <button type="button" class="fmt-btn" data-insert="✓ " title="Inserir marcado (✓)">✓</button>
+            <button type="button" class="fmt-btn" data-insert="☐ " title="Inserir caixinha para selecionar (☐)">☐</button>
+            <div class="hl-wrap" title="Preenchimento do fundo da letra">
+              <button type="button" class="hl-dot" data-hl="#fef08a" style="background:#fef08a;" title="Amarelo"></button>
+              <button type="button" class="hl-dot" data-hl="#bbf7d0" style="background:#bbf7d0;" title="Verde"></button>
+              <button type="button" class="hl-dot" data-hl="#bfdbfe" style="background:#bfdbfe;" title="Azul"></button>
+              <button type="button" class="hl-dot" data-hl="#fbcfe8" style="background:#fbcfe8;" title="Rosa"></button>
+              <button type="button" class="hl-dot" data-hl="#fed7aa" style="background:#fed7aa;" title="Laranja"></button>
+              <button type="button" class="hl-dot none" data-hl="transparent" title="Sem fundo"></button>
+            </div>
+            <button type="button" class="fmt-btn" data-cmd="removeFormat" title="Limpar formatação">⌫</button>
+            <button type="button" class="fmt-btn" data-cmd="undo" title="Desfazer (Voltar)">↶</button>
+            <button type="button" class="fmt-btn" data-cmd="redo" title="Refazer (Avançar)">↷</button>
+          </div>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+          <span class="autosave-hint" id="editor-save-status">● Pronto</span>
+          <label class="lock-toggle"><input type="checkbox" id="lock-checkbox"> 🔒 Proteger</label>
+          <button type="button" class="btn ghost" id="btn-print-one">🖨️ Imprimir</button>
+          <button type="button" class="btn danger" id="btn-delete">🗑️ Excluir</button>
+          <button type="button" class="btn primary" id="btn-save">💾 Salvar</button>
+        </div>
+      </div>
+      <div class="sheet" id="sheet">
+        <input type="text" class="title-input" id="note-title" maxlength="100" placeholder="Título da nota...">
+        <div class="paper" id="note-body" contenteditable="true" data-placeholder="Escreva suas anotações na folha de caderno..." style="overflow-y:auto; white-space:pre-wrap; word-break:break-word;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Senha -->
+  <div class="modal-overlay" id="pass-modal">
+    <div class="modal-box">
+      <div class="modal-title">🔒 Nota Protegida</div>
+      <div class="field"><label for="pass-input">Digite a senha:</label><input type="password" id="pass-input"></div>
+      <div class="status-msg err" id="pass-error"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn ghost" id="pass-cancel">Cancelar</button>
+        <button type="button" class="btn primary" id="pass-ok">Desbloquear</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Impressão seletiva -->
+  <div class="modal-overlay" id="print-modal">
+    <div class="modal-box">
+      <div class="modal-title">🖨️ Selecionar Notas</div>
+      <div style="display:flex;gap:6px;">
+        <button type="button" class="btn ghost" id="sel-all" style="flex:1;">Marcar Todas</button>
+        <button type="button" class="btn ghost" id="unsel-all" style="flex:1;">Desmarcar</button>
+      </div>
+      <div class="checklist" id="print-checklist"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn ghost" id="print-cancel">Cancelar</button>
+        <button type="button" class="btn primary" id="print-ok">Imprimir</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Config: Supabase Auth & Senha das Notas -->
+  <div class="modal-overlay" id="sb-modal">
+    <div class="modal-box">
+      <div class="modal-title">🛡️ Acesso &amp; Supabase</div>
+      <div class="field"><label for="sb-email">E-mail</label><input type="email" id="sb-email"></div>
+      <div class="field"><label for="sb-pass">Senha</label><input type="password" id="sb-pass"></div>
+      <div class="field"><label for="sb-url">Project URL</label><input type="text" id="sb-url" placeholder="https://seu-projeto.supabase.co"></div>
+      <div class="field"><label for="sb-key">Anon Key</label><input type="password" id="sb-key"></div>
+      <div class="status-msg" id="sb-status"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn danger" id="sb-logout" style="display:none;margin-right:auto;">Sair</button>
+        <button type="button" class="btn ghost" id="sb-signup">Cadastrar</button>
+        <button type="button" class="btn primary" id="sb-login">Entrar</button>
+      </div>
+
+      <div class="divider"></div>
+      <div class="modal-title">🔑 Senha das Notas Protegidas</div>
+      <div class="field"><label for="new-lock-pass">Nova senha (atual padrão: stephanie)</label><input type="password" id="new-lock-pass" placeholder="Digite a nova senha"></div>
+      <div class="status-msg" id="lock-status"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn ghost" id="btn-change-lock">Alterar Senha</button>
+        <button type="button" class="btn ghost" id="sb-close">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="print-sheet"></div>
+
+  <script>
+    const NOTE_COLORS = [
+      { id: 'c01', name: 'Branco Papel', bg: '#ffffff', order: 1 },
+      { id: 'c02', name: 'Amarelo Creme', bg: '#fef9c3', order: 2 },
+      { id: 'c03', name: 'Azul Céu', bg: '#e0f2fe', order: 3 },
+      { id: 'c04', name: 'Verde Menta', bg: '#dcfce7', order: 4 },
+      { id: 'c05', name: 'Rosa Pétala', bg: '#ffe4e6', order: 5 },
+      { id: 'c06', name: 'Lilás Lavanda', bg: '#f3e8ff', order: 6 },
+      { id: 'c07', name: 'Pêssego Suave', bg: '#ffedd5', order: 7 },
+      { id: 'c08', name: 'Turquesa Água', bg: '#ccfbf1', order: 8 },
+      { id: 'c09', name: 'Cinza Nuvem', bg: '#f1f5f9', order: 9 },
+      { id: 'c10', name: 'Areia Dourada', bg: '#fef3c7', order: 10 }
+    ];
+
+    // SHA-256 padrão de "stephanie" (pode ser trocada pela interface em Config)
+    const DEFAULT_LOCK_HASH = '7552d52c16164e972f46bc73452580e9555999f77e1b2680f87726658648f85a';
+    const LOCK_HASH_KEY = 'notas_gsm_lock_hash_v1';
+    const getLockHash = () => localStorage.getItem(LOCK_HASH_KEY) || DEFAULT_LOCK_HASH;
+
+    const CFG_KEY = 'notas_gsm_sb_cfg_v1';
+    let sbSession = JSON.parse(localStorage.getItem(CFG_KEY) || '{"url":"","key":"","user_id":null,"user_email":"","access_token":null,"refresh_token":null,"expires_at":0}');
+    let notes = [];
+    let dirtyIds = new Set();
+    let editingId = null;
+    let selectedColor = 'c01';
+    let unlockCb = null;
+    let isPushing = false;
+    let isPulling = false;
+    let pendingPush = false;
+    let syncTimer = null;
+
+    const getNotesKey = () => sbSession.user_id ? 'notas_gsm_v1_' + sbSession.user_id : 'notas_gsm_v1';
+    const escapeHtml = s => String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+    const getEditorBody = () => document.getElementById('note-body').innerHTML;
+    const setEditorBody = (val) => {
+      const el = document.getElementById('note-body');
+      const str = String(val || '');
+      if (/<[a-z][\s\S]*>/i.test(str)) {
+        el.innerHTML = str;
+      } else {
+        el.innerHTML = escapeHtml(str).replace(/\n/g, '<br>');
+      }
+    };
+    const stripHtml = (s) => {
+      const d = document.createElement('div');
+      d.innerHTML = String(s || '');
+      d.style.position = 'fixed';
+      d.style.left = '-99999px';
+      d.style.top = '0';
+      d.style.whiteSpace = 'pre-wrap';
+      d.style.wordBreak = 'break-word';
+      document.body.appendChild(d);
+      // Preserva exatamente quebras de linha (<br>, <div>, <p>, listas) e espaços vazios do editor
+      let raw = String(s || '')
+        .replace(/<br\s*\/?>/gi, '\n')
+        .replace(/<\/div>\s*<div>/gi, '\n')
+        .replace(/<\/p>\s*<p[^>]*>/gi, '\n\n')
+        .replace(/<div[^>]*>/gi, '\n')
+        .replace(/<\/div>/gi, '')
+        .replace(/<p[^>]*>/gi, '')
+        .replace(/<\/p>/gi, '\n')
+        .replace(/<li[^>]*>/gi, '• ')
+        .replace(/<\/li>/gi, '\n');
+      d.innerHTML = raw;
+      const text = d.textContent || '';
+      document.body.removeChild(d);
+      // Remove apenas um \n extra criado pelo primeiro <div> no início se o original não começava com <br>
+      return text.replace(/^\n(?=[^\n])/, (m) => /^\s*<div/i.test(String(s || '')) ? '' : m);
+    };
+
+    const getColorObj = id => NOTE_COLORS.find(c => c.id === id) || NOTE_COLORS[0];
+
+    async function sha256Hex(text) {
+      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    function setBadge(state, text) {
+      const el = document.getElementById('sync-badge');
+      el.className = 'sync-badge ' + state;
+      el.textContent = text;
+    }
+
+    function loadLocalNotes() {
+      try { notes = JSON.parse(localStorage.getItem(getNotesKey()) || '[]'); } catch { notes = []; }
+      if (!Array.isArray(notes)) notes = [];
+    }
+
+    function saveLocalNotes() {
+      localStorage.setItem(getNotesKey(), JSON.stringify(notes));
+    }
+
+    let autoSaveTimer = null;
+    function setEditorStatus(text, color = '') {
+      const el = document.getElementById('editor-save-status');
+      if (!el) return;
+      el.textContent = text;
+      el.style.color = color || '';
+    }
+
+    function autoSaveCurrentNote() {
+      const editorView = document.getElementById('editor-view');
+      if (!editorView.classList.contains('show')) return;
+      const title = document.getElementById('note-title').value.trim();
+      const body = getEditorBody();
+      const locked = document.getElementById('lock-checkbox').checked;
+      if (!title && !stripHtml(body).trim()) return;
+
+      const now = Date.now();
+      if (editingId) {
+        const idx = notes.findIndex(n => n.id === editingId);
+        if (idx >= 0) {
+          notes[idx] = { ...notes[idx], title: title || 'Nota sem título', body, colorId: selectedColor, locked, updatedAt: now };
+        }
+      } else {
+        editingId = 'note_' + now.toString(36) + Math.random().toString(36).slice(2, 5);
+        notes.push({ id: editingId, title: title || 'Nota sem título', body, colorId: selectedColor, locked, createdAt: now, updatedAt: now });
+      }
+      dirtyIds.add(editingId);
+      saveLocalNotes();
+      setEditorStatus(sbSession.user_id ? '↻ Salvando na nuvem...' : '✓ Salvo localmente', sbSession.user_id ? '#f59e0b' : '#10b981');
+      scheduleSync();
+    }
+
+    function scheduleAutoSave() {
+      setEditorStatus('✎ Editando...');
+      clearTimeout(autoSaveTimer);
+      autoSaveTimer = setTimeout(autoSaveCurrentNote, 600);
+    }
+
+    function scheduleSync() {
+      if (!sbSession.user_id || !sbSession.url || !sbSession.key) return;
+      clearTimeout(syncTimer);
+      syncTimer = setTimeout(pushNotes, 800);
+    }
+
+    async function ensureSession() {
+      if (!sbSession.access_token || !sbSession.user_id) return false;
+      if (Date.now() < (sbSession.expires_at || 0)) return true;
+      if (!sbSession.refresh_token) return false;
+      const res = await fetch(sbSession.url + '/auth/v1/token?grant_type=refresh_token', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'apikey': sbSession.key },
+        body: JSON.stringify({ refresh_token: sbSession.refresh_token })
+      });
+      if (!res.ok) return false;
+      const d = await res.json();
+      const u = d.user || {};
+      sbSession = {
+        ...sbSession,
+        user_id: u.id || sbSession.user_id,
+        user_email: u.email || sbSession.user_email,
+        access_token: d.access_token,
+        refresh_token: d.refresh_token || sbSession.refresh_token,
+        expires_at: Date.now() + ((d.expires_in || 3600) - 60) * 1000
+      };
+      localStorage.setItem(CFG_KEY, JSON.stringify(sbSession));
+      return true;
+    }
+
+    async function pullNotes() {
+      if (isPulling || !(await ensureSession())) return;
+      isPulling = true;
+      setBadge('syncing', '↻ Sincronizando...');
+      try {
+        const uid = encodeURIComponent(sbSession.user_id);
+        const res = await fetch(`${sbSession.url}/rest/v1/agenda_bloco_notas?user_id=eq.${uid}&select=id,title,body,color_id,locked,created_at_ms,updated_at_ms&order=updated_at_ms.desc&limit=500`, {
+          headers: { 'apikey': sbSession.key, 'Authorization': 'Bearer ' + sbSession.access_token }
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const rows = await res.json();
+        const map = new Map(notes.map(n => [n.id, n]));
+        rows.forEach(r => {
+          if (!r.id || dirtyIds.has(r.id)) return;
+          const local = map.get(r.id);
+          const remoteUpd = Number(r.updated_at_ms) || 0;
+          if (!local || remoteUpd >= (Number(local.updatedAt) || 0)) {
+            map.set(r.id, {
+              id: r.id, title: r.title || 'Nota sem título', body: r.body || '',
+              colorId: r.color_id || 'c01', locked: !!r.locked,
+              createdAt: Number(r.created_at_ms) || Date.now(), updatedAt: remoteUpd || Date.now()
+            });
+          }
+        });
+        notes = Array.from(map.values());
+        saveLocalNotes();
+        renderGrid();
+        setBadge('online', '● Nuvem');
+        setEditorStatus('✓ Salvo na nuvem', '#10b981');
+      } catch {
+        setBadge('', '● Offline');
+        setEditorStatus('● Salvo local (offline)', '#64748b');
+      } finally {
+        isPulling = false;
+      }
+    }
+
+    async function pushNotes() {
+      if (!(await ensureSession())) return;
+      if (isPushing) { pendingPush = true; return; }
+      const targets = dirtyIds.size ? notes.filter(n => dirtyIds.has(n.id)) : [];
+      if (!targets.length) return;
+      isPushing = true;
+      setBadge('syncing', '↻ Salvando...');
+      try {
+        const batchSize = 25;
+        for (let i = 0; i < targets.length; i += batchSize) {
+          const payload = targets.slice(i, i + batchSize).map(n => ({
+            id: n.id, user_id: sbSession.user_id, user_email: sbSession.user_email,
+            title: n.title, body: n.body, color_id: n.colorId, locked: !!n.locked,
+            created_at_ms: Number(n.createdAt) || Date.now(), updated_at_ms: Number(n.updatedAt) || Date.now()
+          }));
+          const res = await fetch(`${sbSession.url}/rest/v1/agenda_bloco_notas?on_conflict=user_id,id`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'apikey': sbSession.key, 'Authorization': 'Bearer ' + sbSession.access_token, 'Prefer': 'resolution=merge-duplicates' },
+            body: JSON.stringify(payload)
+          });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          payload.forEach(p => dirtyIds.delete(p.id));
+        }
+        setBadge('online', '● Nuvem');
+      } catch {
+        setBadge('', '● Offline');
+      } finally {
+        isPushing = false;
+        if (pendingPush) { pendingPush = false; pushNotes(); }
+      }
+    }
+
+    async function deleteRemoteNote(id) {
+      if (!id || !(await ensureSession())) return;
+      try {
+        await fetch(`${sbSession.url}/rest/v1/agenda_bloco_notas?user_id=eq.${encodeURIComponent(sbSession.user_id)}&id=eq.${encodeURIComponent(id)}`, {
+          method: 'DELETE',
+          headers: { 'apikey': sbSession.key, 'Authorization': 'Bearer ' + sbSession.access_token }
+        });
+      } catch {}
+    }
+
+    function sortedNotes() {
+      const mode = document.getElementById('sort-select').value || 'alpha_asc';
+      const list = notes.slice();
+      if (mode === 'created_desc') list.sort((a,b) => (b.createdAt||0) - (a.createdAt||0));
+      if (mode === 'created_asc') list.sort((a,b) => (a.createdAt||0) - (b.createdAt||0));
+      if (mode === 'alpha_asc') list.sort((a,b) => (a.title||'').localeCompare(b.title||'','pt-BR'));
+      if (mode === 'alpha_desc') list.sort((a,b) => (b.title||'').localeCompare(a.title||'','pt-BR'));
+      if (mode === 'color') list.sort((a,b) => getColorObj(a.colorId).order - getColorObj(b.colorId).order);
+      return list;
+    }
+
+    function printNotes(list) {
+      const sheet = document.getElementById('print-sheet');
+      sheet.innerHTML = '';
+      list.forEach(n => {
+        const c = getColorObj(n.colorId);
+        const div = document.createElement('div');
+        div.className = 'print-page';
+        div.style.backgroundColor = c.bg;
+        div.innerHTML = `<div class="print-head"><b>${escapeHtml(n.title)}</b></div><div class="print-body">${/<[a-z][\s\S]*>/i.test(String(n.body || "")) ? n.body : escapeHtml(n.body)}</div>`;
+        sheet.appendChild(div);
+      });
+      window.print();
+    }
+
+    function askPassword(cb) {
+      unlockCb = cb;
+      document.getElementById('pass-input').value = '';
+      document.getElementById('pass-error').textContent = '';
+      document.getElementById('pass-modal').classList.add('show');
+      setTimeout(() => document.getElementById('pass-input').focus(), 40);
+    }
+
+    function openEditor(note) {
+      document.getElementById('grid-view').style.display = 'none';
+      document.getElementById('editor-view').classList.add('show');
+      document.getElementById('btn-back').style.display = 'inline-flex';
+      editingId = note ? note.id : null;
+      document.getElementById('note-title').value = note ? note.title : '';
+      setEditorBody(note ? note.body : '');
+      document.getElementById('lock-checkbox').checked = note ? !!note.locked : false;
+      applyColor(note ? note.colorId : 'c01');
+      setEditorStatus(sbSession.user_id ? '● Sincronizado' : '● Local');
+      document.getElementById('note-title').focus();
+    }
+
+    function showGrid() {
+      editingId = null;
+      document.getElementById('editor-view').classList.remove('show');
+      document.getElementById('grid-view').style.display = 'grid';
+      document.getElementById('btn-back').style.display = 'none';
+      renderGrid();
+    }
+
+    function applyColor(id) {
+      selectedColor = id;
+      document.getElementById('sheet').style.backgroundColor = getColorObj(id).bg;
+      document.querySelectorAll('#palette .swatch').forEach(s => s.classList.toggle('selected', s.dataset.id === id));
+    }
+
+    function renderGrid() {
+      const grid = document.getElementById('grid-view');
+      grid.innerHTML = '';
+      const list = sortedNotes();
+      if (!list.length) { grid.innerHTML = '<div class="empty-msg">Nenhuma nota criada ainda.</div>'; return; }
+      list.forEach(n => {
+        const c = getColorObj(n.colorId);
+        const card = document.createElement('div');
+        card.className = 'mini-card';
+        card.style.backgroundColor = c.bg;
+        const dt = n.createdAt ? new Date(n.createdAt).toLocaleDateString('pt-BR') : '';
+        card.innerHTML = n.locked
+          ? `<div class="mini-locked"><div style="font-size:1.7rem;">🔒</div><div>Protegida</div></div>`
+          : `<div><div class="mini-title">${escapeHtml(n.title)}</div><div class="mini-body">${escapeHtml(stripHtml(n.body))}</div></div>`;
+        const footer = document.createElement('div');
+        footer.className = 'mini-footer';
+        footer.innerHTML = `<span>${dt}</span><div class="mini-actions"><button type="button" class="mini-btn p">🖨️</button><button type="button" class="mini-btn d">🗑️</button></div>`;
+        card.appendChild(footer);
+        card.addEventListener('click', e => {
+          if (e.target.closest('.mini-btn')) return;
+          n.locked ? askPassword(() => openEditor(n)) : openEditor(n);
+        });
+        footer.querySelector('.p').addEventListener('click', e => { e.stopPropagation(); n.locked ? askPassword(() => printNotes([n])) : printNotes([n]); });
+        footer.querySelector('.d').addEventListener('click', async e => {
+          e.stopPropagation();
+          const del = async () => {
+            if (!confirm(`Excluir "${n.title}"?`)) return;
+            notes = notes.filter(x => x.id !== n.id);
+            dirtyIds.delete(n.id);
+            saveLocalNotes();
+            await deleteRemoteNote(n.id);
+            renderGrid();
+          };
+          n.locked ? askPassword(del) : del();
+        });
+        grid.appendChild(card);
+      });
+    }
+
+    // Palette
+    const pal = document.getElementById('palette');
+    NOTE_COLORS.forEach(c => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'swatch'; b.dataset.id = c.id; b.style.backgroundColor = c.bg; b.title = c.name;
+      b.addEventListener('click', () => { applyColor(c.id); scheduleAutoSave(); });
+      pal.appendChild(b);
+    });
+
+    // Actions
+    document.getElementById('note-title').addEventListener('input', scheduleAutoSave);
+    document.getElementById('note-body').addEventListener('input', scheduleAutoSave);
+
+    // Barra de formatação básica (apenas no editor, junto às cores da folha)
+    document.getElementById('fmt-bar').addEventListener('mousedown', e => {
+      if (e.target.closest('button')) e.preventDefault(); // mantém seleção no editor
+    });
+    document.getElementById('fmt-bar').addEventListener('click', e => {
+      const btn = e.target.closest('button');
+      if (!btn) return;
+      const editor = document.getElementById('note-body');
+      editor.focus();
+      if (btn.dataset.cmd) {
+        document.execCommand(btn.dataset.cmd, false, null);
+        scheduleAutoSave();
+      } else if (btn.dataset.insert) {
+        document.execCommand('insertText', false, btn.dataset.insert);
+        scheduleAutoSave();
+      } else if (btn.dataset.hl) {
+        document.execCommand('hiliteColor', false, btn.dataset.hl);
+        scheduleAutoSave();
+      }
+    });
+
+    document.getElementById('lock-checkbox').addEventListener('change', scheduleAutoSave);
+
+    document.getElementById('btn-new').addEventListener('click', () => openEditor(null));
+    document.getElementById('btn-back').addEventListener('click', () => {
+      clearTimeout(autoSaveTimer);
+      autoSaveCurrentNote();
+      showGrid();
+    });
+
+    window.addEventListener('beforeunload', () => {
+      if (document.getElementById('editor-view').classList.contains('show')) {
+        clearTimeout(autoSaveTimer);
+        autoSaveCurrentNote();
+      }
+    });
+
+    // Sincronização automática periódica enquanto conectado
+    setInterval(() => {
+      if (sbSession.user_id && sbSession.url && sbSession.key) {
+        if (dirtyIds.size) pushNotes();
+      }
+    }, 15000);
+    document.getElementById('sort-select').addEventListener('change', renderGrid);
+    document.getElementById('btn-sync-now').addEventListener('click', async () => {
+      if (!sbSession.user_id) {
+        document.getElementById('btn-auth').click();
+        return;
+      }
+      await pushNotes();
+      await pullNotes();
+    });
+    document.getElementById('btn-theme').addEventListener('click', () => {
+      const dark = document.body.classList.toggle('dark-mode');
+      localStorage.setItem('notas_gsm_dark', JSON.stringify(dark));
+      document.getElementById('btn-theme').textContent = dark ? '☀️' : '🌙';
+    });
+
+    document.getElementById('btn-save').addEventListener('click', () => {
+      const title = document.getElementById('note-title').value.trim();
+      const body = getEditorBody();
+      const locked = document.getElementById('lock-checkbox').checked;
+      if (!title && !stripHtml(body).trim()) return alert('Digite um título ou conteúdo.');
+      const now = Date.now();
+      let id = editingId;
+      if (id) {
+        const idx = notes.findIndex(n => n.id === id);
+        if (idx >= 0) notes[idx] = { ...notes[idx], title: title || 'Nota sem título', body, colorId: selectedColor, locked, updatedAt: now };
+      } else {
+        id = 'note_' + now.toString(36) + Math.random().toString(36).slice(2, 5);
+        notes.push({ id, title: title || 'Nota sem título', body, colorId: selectedColor, locked, createdAt: now, updatedAt: now });
+      }
+      dirtyIds.add(id);
+      saveLocalNotes();
+      scheduleSync();
+      showGrid();
+    });
+
+    document.getElementById('btn-delete').addEventListener('click', async () => {
+      if (!editingId) return showGrid();
+      if (!confirm('Excluir esta nota?')) return;
+      const id = editingId;
+      notes = notes.filter(n => n.id !== id);
+      dirtyIds.delete(id);
+      saveLocalNotes();
+      await deleteRemoteNote(id);
+      showGrid();
+    });
+
+    document.getElementById('btn-print-one').addEventListener('click', () => {
+      printNotes([{ title: document.getElementById('note-title').value.trim() || 'Nota sem título', body: getEditorBody(), colorId: selectedColor }]);
+    });
+
+    // Senha das notas
+    document.getElementById('pass-cancel').addEventListener('click', () => document.getElementById('pass-modal').classList.remove('show'));
+    document.getElementById('pass-ok').addEventListener('click', async () => {
+      const h = await sha256Hex(document.getElementById('pass-input').value);
+      if (h === getLockHash()) {
+        document.getElementById('pass-modal').classList.remove('show');
+        if (unlockCb) unlockCb();
+        unlockCb = null;
+      } else {
+        document.getElementById('pass-error').textContent = 'Senha incorreta.';
+      }
+    });
+
+    document.getElementById('btn-change-lock').addEventListener('click', async () => {
+      const val = document.getElementById('new-lock-pass').value;
+      const st = document.getElementById('lock-status');
+      if (!val || val.length < 3) {
+        st.className = 'status-msg err';
+        st.textContent = 'Use pelo menos 3 caracteres.';
+        return;
+      }
+      const hash = await sha256Hex(val);
+      localStorage.setItem(LOCK_HASH_KEY, hash);
+      document.getElementById('new-lock-pass').value = '';
+      st.className = 'status-msg ok';
+      st.textContent = 'Senha alterada neste dispositivo!';
+    });
+
+    // Impressão seletiva
+    document.getElementById('btn-print-menu').addEventListener('click', () => {
+      const box = document.getElementById('print-checklist');
+      box.innerHTML = '';
+      sortedNotes().forEach(n => {
+        const c = getColorObj(n.colorId);
+        const lbl = document.createElement('label');
+        lbl.className = 'check-item';
+        lbl.innerHTML = `<input type="checkbox" value="${n.id}" checked><span class="dot" style="background:${c.bg}"></span><span>${escapeHtml(n.locked ? '🔒 Protegida' : n.title)}</span>`;
+        box.appendChild(lbl);
+      });
+      document.getElementById('print-modal').classList.add('show');
+    });
+    document.getElementById('sel-all').addEventListener('click', () => document.querySelectorAll('#print-checklist input').forEach(i => i.checked = true));
+    document.getElementById('unsel-all').addEventListener('click', () => document.querySelectorAll('#print-checklist input').forEach(i => i.checked = false));
+    document.getElementById('print-cancel').addEventListener('click', () => document.getElementById('print-modal').classList.remove('show'));
+    document.getElementById('print-ok').addEventListener('click', () => {
+      const ids = Array.from(document.querySelectorAll('#print-checklist input:checked')).map(i => i.value);
+      const sel = notes.filter(n => ids.includes(n.id));
+      document.getElementById('print-modal').classList.remove('show');
+      if (!sel.length) return;
+      sel.some(n => n.locked) ? askPassword(() => printNotes(sel)) : printNotes(sel);
+    });
+
+    // Backup / Import
+    document.getElementById('btn-export').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify({ format: 'notas-gsm-v1', notes }, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `notas_gsm_${new Date().toISOString().slice(0,10)}.json`;
+      a.click();
+    });
+    document.getElementById('btn-import').addEventListener('click', () => document.getElementById('file-import').click());
+    document.getElementById('file-import').addEventListener('change', e => {
+      const f = e.target.files[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = () => {
+        try {
+          const parsed = JSON.parse(r.result);
+          const arr = Array.isArray(parsed) ? parsed : (parsed.notes || parsed.standaloneNotes);
+          if (!Array.isArray(arr)) throw new Error();
+          const map = new Map(notes.map(n => [n.id, n]));
+          arr.forEach(n => { if (n && n.id) { map.set(n.id, n); dirtyIds.add(n.id); } });
+          notes = Array.from(map.values());
+          saveLocalNotes(); scheduleSync(); renderGrid();
+        } catch { alert('JSON inválido.'); }
+      };
+      r.readAsText(f);
+    });
+
+    // Supabase Auth
+    async function auth(mode) {
+      const email = document.getElementById('sb-email').value.trim();
+      const password = document.getElementById('sb-pass').value;
+      const url = document.getElementById('sb-url').value.trim().replace(/\/$/, '');
+      const key = document.getElementById('sb-key').value.trim();
+      const st = document.getElementById('sb-status');
+      if (!email || !password || !url || !key) { st.className = 'status-msg err'; st.textContent = 'Preencha todos os campos.'; return; }
+      const path = mode === 'signup' ? '/auth/v1/signup' : '/auth/v1/token?grant_type=password';
+      const res = await fetch(url + path, { method: 'POST', headers: { 'Content-Type': 'application/json', 'apikey': key }, body: JSON.stringify({ email, password }) });
+      const d = await res.json();
+      if (!res.ok) { st.className = 'status-msg err'; st.textContent = d.msg || d.error_description || 'Falha.'; return; }
+      const u = d.user || {};
+      sbSession = { url, key, user_id: u.id || null, user_email: u.email || email, access_token: d.access_token || null, refresh_token: d.refresh_token || null, expires_at: Date.now() + ((d.expires_in || 3600) - 60) * 1000 };
+      localStorage.setItem(CFG_KEY, JSON.stringify(sbSession));
+      updateAuthUI(); loadLocalNotes(); renderGrid();
+      await pullNotes();
+      document.getElementById('sb-modal').classList.remove('show');
+    }
+
+    function updateAuthUI() {
+      const active = !!(sbSession.user_id && sbSession.user_email);
+      document.getElementById('user-email').textContent = active ? sbSession.user_email : '';
+      document.getElementById('sb-logout').style.display = active ? 'inline-flex' : 'none';
+      setBadge(active ? 'online' : '', active ? '● Nuvem' : '● Local');
+    }
+
+    document.getElementById('btn-auth').addEventListener('click', () => {
+      document.getElementById('sb-email').value = sbSession.user_email || '';
+      document.getElementById('sb-url').value = sbSession.url || '';
+      document.getElementById('sb-key').value = sbSession.key || '';
+      document.getElementById('sb-status').textContent = '';
+      document.getElementById('lock-status').textContent = '';
+      document.getElementById('sb-modal').classList.add('show');
+    });
+    document.getElementById('sb-close').addEventListener('click', () => document.getElementById('sb-modal').classList.remove('show'));
+    document.getElementById('sb-login').addEventListener('click', () => auth('login'));
+    document.getElementById('sb-signup').addEventListener('click', () => auth('signup'));
+    document.getElementById('sb-logout').addEventListener('click', () => {
+      sbSession = { url: sbSession.url, key: sbSession.key, user_id: null, user_email: '', access_token: null, refresh_token: null, expires_at: 0 };
+      localStorage.setItem(CFG_KEY, JSON.stringify(sbSession));
+      updateAuthUI(); loadLocalNotes(); renderGrid();
+      document.getElementById('sb-modal').classList.remove('show');
+    });
+
+    if (JSON.parse(localStorage.getItem('notas_gsm_dark') || 'false')) {
+      document.body.classList.add('dark-mode');
+      document.getElementById('btn-theme').textContent = '☀️';
+    }
+    updateAuthUI();
+    loadLocalNotes();
+    renderGrid();
+    if (sbSession.user_id) pullNotes();
+  </script>
+</body>
+</html>
