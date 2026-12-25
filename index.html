@@ -4,6 +4,14 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Bloco de Notas GSM</title>
+  <!-- Configuração PWA -->
+  <link rel="manifest" href="./manifest.json">
+  <meta name="theme-color" content="#ff5e00">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Notas GSM">
+  <link rel="apple-touch-icon" href="./icon-192.png">
   <style>
     :root {
       --bg-app: #6062b8;
@@ -52,6 +60,7 @@
     .btn.primary { background: #10b981; border-color: #059669; }
     .btn.danger { background: #e11d48; border-color: #be123c; }
     .btn.ghost { background: var(--notebook-bg); color: var(--text-color); border-color: var(--border-color); }
+    .btn.install { background: #1d4ed8; border-color: #1e40af; }
 
     .sort-select {
       height: 30px; padding: 0 8px; border-radius: 6px; font-size: 0.78rem; font-weight: 600;
@@ -151,6 +160,7 @@
         <span class="sync-badge" id="sync-badge">● Local</span>
       </div>
       <div class="topbar-right">
+        <button type="button" class="btn install" id="btn-install" style="display:none;" title="Instalar aplicativo no dispositivo">📲 Instalar App</button>
         <button type="button" class="btn primary" id="btn-new">＋ Nova Nota</button>
         <button type="button" class="btn" id="btn-back" style="display:none;">⬅ Miniaturas</button>
         <button type="button" class="btn" id="btn-sync-now" title="Sincronizar agora com o Supabase">↻ Sincronizar</button>
@@ -247,8 +257,8 @@
       <div class="modal-title">🛡️ Acesso &amp; Supabase</div>
       <div class="field"><label for="sb-email">E-mail</label><input type="email" id="sb-email"></div>
       <div class="field"><label for="sb-pass">Senha</label><input type="password" id="sb-pass"></div>
-      <div class="field"><label for="sb-url">Project URL</label><input type="text" id="sb-url" placeholder="https://seu-projeto.supabase.co"></div>
-      <div class="field"><label for="sb-key">Anon Key</label><input type="password" id="sb-key"></div>
+      <div class="field"><label for="sb-url">Project URL (pré-configurado)</label><input type="text" id="sb-url" placeholder="https://seu-projeto.supabase.co"></div>
+      <div class="field"><label for="sb-key">Anon Key (pré-configurada)</label><input type="password" id="sb-key"></div>
       <div class="status-msg" id="sb-status"></div>
       <div class="modal-actions">
         <button type="button" class="btn danger" id="sb-logout" style="display:none;margin-right:auto;">Sair</button>
@@ -283,13 +293,29 @@
       { id: 'c10', name: 'Areia Dourada', bg: '#fef3c7', order: 10 }
     ];
 
+    // Credenciais padrão do Supabase embutidas no código
+    const DEFAULT_SB_URL = 'https://cxcpzduqojqeqwtnuofa.supabase.co';
+    const DEFAULT_SB_KEY = 'sb_publishable_kQaxXER4aZsENpO1GBYR8w_Fz8iL14m';
+
     // SHA-256 padrão de "stephanie" (pode ser trocada pela interface em Config)
     const DEFAULT_LOCK_HASH = '7552d52c16164e972f46bc73452580e9555999f77e1b2680f87726658648f85a';
     const LOCK_HASH_KEY = 'notas_gsm_lock_hash_v1';
     const getLockHash = () => localStorage.getItem(LOCK_HASH_KEY) || DEFAULT_LOCK_HASH;
 
     const CFG_KEY = 'notas_gsm_sb_cfg_v1';
-    let sbSession = JSON.parse(localStorage.getItem(CFG_KEY) || '{"url":"","key":"","user_id":null,"user_email":"","access_token":null,"refresh_token":null,"expires_at":0}');
+    let savedSession = {};
+    try { savedSession = JSON.parse(localStorage.getItem(CFG_KEY) || '{}'); } catch { savedSession = {}; }
+    let sbSession = {
+      url: savedSession.url || DEFAULT_SB_URL,
+      key: savedSession.key || DEFAULT_SB_KEY,
+      user_id: savedSession.user_id || null,
+      user_email: savedSession.user_email || '',
+      access_token: savedSession.access_token || null,
+      refresh_token: savedSession.refresh_token || null,
+      expires_at: savedSession.expires_at || 0
+    };
+    localStorage.setItem(CFG_KEY, JSON.stringify(sbSession));
+
     let notes = [];
     let dirtyIds = new Set();
     let editingId = null;
@@ -321,7 +347,6 @@
       d.style.whiteSpace = 'pre-wrap';
       d.style.wordBreak = 'break-word';
       document.body.appendChild(d);
-      // Preserva exatamente quebras de linha (<br>, <div>, <p>, listas) e espaços vazios do editor
       let raw = String(s || '')
         .replace(/<br\s*\/?>/gi, '\n')
         .replace(/<\/div>\s*<div>/gi, '\n')
@@ -335,7 +360,6 @@
       d.innerHTML = raw;
       const text = d.textContent || '';
       document.body.removeChild(d);
-      // Remove apenas um \n extra criado pelo primeiro <div> no início se o original não começava com <br>
       return text.replace(/^\n(?=[^\n])/, (m) => /^\s*<div/i.test(String(s || '')) ? '' : m);
     };
 
@@ -406,27 +430,33 @@
     }
 
     async function ensureSession() {
+      sbSession.url = sbSession.url || DEFAULT_SB_URL;
+      sbSession.key = sbSession.key || DEFAULT_SB_KEY;
       if (!sbSession.access_token || !sbSession.user_id) return false;
       if (Date.now() < (sbSession.expires_at || 0)) return true;
       if (!sbSession.refresh_token) return false;
-      const res = await fetch(sbSession.url + '/auth/v1/token?grant_type=refresh_token', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'apikey': sbSession.key },
-        body: JSON.stringify({ refresh_token: sbSession.refresh_token })
-      });
-      if (!res.ok) return false;
-      const d = await res.json();
-      const u = d.user || {};
-      sbSession = {
-        ...sbSession,
-        user_id: u.id || sbSession.user_id,
-        user_email: u.email || sbSession.user_email,
-        access_token: d.access_token,
-        refresh_token: d.refresh_token || sbSession.refresh_token,
-        expires_at: Date.now() + ((d.expires_in || 3600) - 60) * 1000
-      };
-      localStorage.setItem(CFG_KEY, JSON.stringify(sbSession));
-      return true;
+      try {
+        const res = await fetch(sbSession.url + '/auth/v1/token?grant_type=refresh_token', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'apikey': sbSession.key },
+          body: JSON.stringify({ refresh_token: sbSession.refresh_token })
+        });
+        if (!res.ok) return false;
+        const d = await res.json();
+        const u = d.user || {};
+        sbSession = {
+          ...sbSession,
+          user_id: u.id || sbSession.user_id,
+          user_email: u.email || sbSession.user_email,
+          access_token: d.access_token,
+          refresh_token: d.refresh_token || sbSession.refresh_token,
+          expires_at: Date.now() + ((d.expires_in || 3600) - 60) * 1000
+        };
+        localStorage.setItem(CFG_KEY, JSON.stringify(sbSession));
+        return true;
+      } catch {
+        return false;
+      }
     }
 
     async function pullNotes() {
@@ -622,7 +652,7 @@
 
     // Barra de formatação básica (apenas no editor, junto às cores da folha)
     document.getElementById('fmt-bar').addEventListener('mousedown', e => {
-      if (e.target.closest('button')) e.preventDefault(); // mantém seleção no editor
+      if (e.target.closest('button')) e.preventDefault();
     });
     document.getElementById('fmt-bar').addEventListener('click', e => {
       const btn = e.target.closest('button');
@@ -657,12 +687,26 @@
       }
     });
 
-    // Sincronização automática periódica enquanto conectado
+    // Sincronização automática resiliente (intervalo + volta de aba/foco + volta da internet)
+    async function fullSync() {
+      if (!sbSession.user_id || !sbSession.url || !sbSession.key) return;
+      if (dirtyIds.size) await pushNotes();
+      await pullNotes();
+    }
+
     setInterval(() => {
       if (sbSession.user_id && sbSession.url && sbSession.key) {
         if (dirtyIds.size) pushNotes();
+        else pullNotes();
       }
     }, 15000);
+
+    window.addEventListener('online', fullSync);
+    window.addEventListener('focus', fullSync);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') fullSync();
+    });
+
     document.getElementById('sort-select').addEventListener('change', renderGrid);
     document.getElementById('btn-sync-now').addEventListener('click', async () => {
       if (!sbSession.user_id) {
@@ -795,8 +839,8 @@
     async function auth(mode) {
       const email = document.getElementById('sb-email').value.trim();
       const password = document.getElementById('sb-pass').value;
-      const url = document.getElementById('sb-url').value.trim().replace(/\/$/, '');
-      const key = document.getElementById('sb-key').value.trim();
+      const url = (document.getElementById('sb-url').value.trim() || DEFAULT_SB_URL).replace(/\/$/, '');
+      const key = document.getElementById('sb-key').value.trim() || DEFAULT_SB_KEY;
       const st = document.getElementById('sb-status');
       if (!email || !password || !url || !key) { st.className = 'status-msg err'; st.textContent = 'Preencha todos os campos.'; return; }
       const path = mode === 'signup' ? '/auth/v1/signup' : '/auth/v1/token?grant_type=password';
@@ -820,8 +864,8 @@
 
     document.getElementById('btn-auth').addEventListener('click', () => {
       document.getElementById('sb-email').value = sbSession.user_email || '';
-      document.getElementById('sb-url').value = sbSession.url || '';
-      document.getElementById('sb-key').value = sbSession.key || '';
+      document.getElementById('sb-url').value = sbSession.url || DEFAULT_SB_URL;
+      document.getElementById('sb-key').value = sbSession.key || DEFAULT_SB_KEY;
       document.getElementById('sb-status').textContent = '';
       document.getElementById('lock-status').textContent = '';
       document.getElementById('sb-modal').classList.add('show');
@@ -830,7 +874,7 @@
     document.getElementById('sb-login').addEventListener('click', () => auth('login'));
     document.getElementById('sb-signup').addEventListener('click', () => auth('signup'));
     document.getElementById('sb-logout').addEventListener('click', () => {
-      sbSession = { url: sbSession.url, key: sbSession.key, user_id: null, user_email: '', access_token: null, refresh_token: null, expires_at: 0 };
+      sbSession = { url: DEFAULT_SB_URL, key: DEFAULT_SB_KEY, user_id: null, user_email: '', access_token: null, refresh_token: null, expires_at: 0 };
       localStorage.setItem(CFG_KEY, JSON.stringify(sbSession));
       updateAuthUI(); loadLocalNotes(); renderGrid();
       document.getElementById('sb-modal').classList.remove('show');
@@ -844,6 +888,42 @@
     loadLocalNotes();
     renderGrid();
     if (sbSession.user_id) pullNotes();
+
+    // PWA: botão de instalação + Service Worker
+    let deferredInstallPrompt = null;
+    const btnInstall = document.getElementById('btn-install');
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      if (btnInstall) btnInstall.style.display = 'inline-flex';
+    });
+
+    if (btnInstall) {
+      btnInstall.addEventListener('click', async () => {
+        if (!deferredInstallPrompt) return;
+        deferredInstallPrompt.prompt();
+        const { outcome } = await deferredInstallPrompt.userChoice;
+        if (outcome === 'accepted') {
+          btnInstall.style.display = 'none';
+        }
+        deferredInstallPrompt = null;
+      });
+    }
+
+    window.addEventListener('appinstalled', () => {
+      deferredInstallPrompt = null;
+      if (btnInstall) btnInstall.style.display = 'none';
+    });
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker
+          .register('./sw.js')
+          .then(() => console.log('PWA: Service Worker registrado!'))
+          .catch((err) => console.error('PWA: Erro ao registrar SW:', err));
+      });
+    }
   </script>
 </body>
 </html>
