@@ -43,12 +43,13 @@
     .app-shell { display: flex; flex-direction: column; height: 100dvh; padding: 8px; gap: 8px; }
 
     .topbar {
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+      display: flex; flex-direction: column; align-items: stretch; gap: 8px;
       background: linear-gradient(135deg, #ff5e00 0%, #ff7300 100%);
       color: #fff; padding: 8px 12px; border-radius: 8px; border: 1px solid #d94e00;
       box-shadow: 0 3px 10px rgba(0,0,0,0.25); flex-shrink: 0;
     }
-    .topbar-left, .topbar-right { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .topbar-left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .topbar-right { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; width: 100%; }
     .brand { font-size: 0.98rem; font-weight: 800; letter-spacing: 0.5px; text-transform: uppercase; }
 
     .btn {
@@ -81,17 +82,17 @@
     .empty-msg { grid-column: 1 / -1; text-align: center; padding: 40px 16px; opacity: 0.7; font-size: 0.92rem; }
 
     .mini-card {
-      border-radius: 8px; border: 1px solid rgba(0,0,0,0.16); padding: 7px 8px;
+      border-radius: 8px; border: 1px solid rgba(0,0,0,0.18); padding: 7px 8px;
       display: flex; flex-direction: column; justify-content: space-between; cursor: pointer;
       color: #1e293b; box-shadow: 0 2px 6px rgba(0,0,0,0.1); overflow: hidden;
     }
     .mini-card:hover { transform: translateY(-2px); }
-    .mini-title { font-size: 0.78rem; font-weight: 800; border-bottom: 1px solid rgba(0,0,0,0.12); padding-bottom: 3px; margin-bottom: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .mini-body { flex: 1; font-size: 0.68rem; line-height: 1.28; opacity: 0.85; overflow: hidden; white-space: pre-wrap; word-break: break-word; }
-    .mini-locked { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-weight: 700; font-size: 0.66rem; text-transform: uppercase; }
-    .mini-footer { display: flex; align-items: center; justify-content: space-between; margin-top: 4px; padding-top: 4px; border-top: 1px dashed rgba(0,0,0,0.15); font-size: 0.62rem; font-weight: 600; }
+    .mini-title { font-size: 0.78rem; font-weight: 800; border-bottom: 1px solid currentColor; border-bottom-color: rgba(128,128,128,0.28); padding-bottom: 3px; margin-bottom: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .mini-body { flex: 1; font-size: 0.68rem; line-height: 1.28; opacity: 0.9; overflow: hidden; white-space: pre-wrap; word-break: break-word; }
+    .mini-locked { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-weight: 700; font-size: 0.66rem; text-transform: uppercase; padding-top: 8px; }
+    .mini-footer { display: flex; align-items: center; justify-content: space-between; margin-top: 4px; padding-top: 4px; border-top: 1px dashed rgba(128,128,128,0.35); font-size: 0.62rem; font-weight: 600; }
     .mini-actions { display: flex; gap: 3px; }
-    .mini-btn { background: rgba(255,255,255,0.75); border: 1px solid rgba(0,0,0,0.18); border-radius: 4px; padding: 2px 5px; font-size: 0.66rem; cursor: pointer; color: #1e293b; font-weight: 700; }
+    .mini-btn { background: rgba(255,255,255,0.82); border: 1px solid rgba(0,0,0,0.2); border-radius: 4px; padding: 2px 5px; font-size: 0.66rem; cursor: pointer; color: #1e293b; font-weight: 700; }
 
     .editor-view { display: none; flex: 1; flex-direction: column; background: var(--notebook-bg); border-radius: 8px; border: 1px solid var(--border-color); overflow: hidden; min-height: 0; }
     .editor-view.show { display: flex; }
@@ -111,16 +112,17 @@
     .hl-wrap { display: inline-flex; align-items: center; gap: 2px; padding: 1px 3px; border-radius: 5px; border: 1px solid var(--border-color); background: var(--notebook-bg); }
     .hl-dot { width: 16px; height: 16px; border-radius: 4px; border: 1px solid rgba(0,0,0,0.28); cursor: pointer; padding: 0; }
     .hl-dot.none { background: linear-gradient(135deg, #fff 45%, #ef4444 45%, #ef4444 55%, #fff 55%); }
-    .paper:empty::before { content: attr(data-placeholder); color: #64748b; opacity: 0.75; pointer-events: none; }
+    .paper:empty::before { content: attr(data-placeholder); color: inherit; opacity: 0.55; pointer-events: none; }
     .paper ul, .paper ol { padding-left: 22px; margin: 0; }
     .sheet { flex: 1; display: flex; flex-direction: column; overflow: hidden; color: #1e293b; }
-    .title-input { width: 100%; border: none; border-bottom: 2px solid rgba(220,38,38,0.35); background: transparent; padding: 10px 16px 8px 46px; font-size: 1.1rem; font-weight: 800; color: #1e293b; outline: none; }
+    .title-input { width: 100%; border: none; border-bottom: 2px solid rgba(220,38,38,0.35); background: transparent; padding: 10px 16px 8px 46px; font-size: 1.1rem; font-weight: 800; color: inherit; outline: none; }
+    .title-input::placeholder { color: inherit; opacity: 0.55; }
     .paper {
       flex: 1; width: 100%; border: none; outline: none; resize: none; padding: 0 16px 32px 46px;
-      font-size: 14px; line-height: 24px; color: #1e293b; background: transparent;
+      font-size: 14px; line-height: 24px; color: inherit; background: transparent;
       background-image:
         linear-gradient(90deg, transparent 36px, rgba(220,38,38,0.35) 36px, rgba(220,38,38,0.35) 38px, transparent 38px),
-        linear-gradient(to bottom, transparent 23px, rgba(59,130,246,0.28) 23px, rgba(59,130,246,0.28) 24px);
+        linear-gradient(to bottom, transparent 23px, rgba(0,0,0,0.16) 23px, rgba(0,0,0,0.16) 24px);
       background-size: 100% 24px; background-attachment: local;
     }
 
@@ -138,7 +140,6 @@
     .checklist { max-height: 42vh; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; border-top: 1px solid var(--line-color); border-bottom: 1px solid var(--line-color); padding: 8px 0; }
     .check-item { display: flex; align-items: center; gap: 8px; font-size: 0.82rem; cursor: pointer; }
     .dot { width: 12px; height: 12px; border-radius: 50%; border: 1px solid rgba(0,0,0,0.3); flex-shrink: 0; }
-    .divider { border-top: 1px dashed var(--border-color); margin: 4px 0; }
 
     #print-sheet { display: none; }
     @media print {
@@ -147,7 +148,7 @@
       .print-page { border: 1px solid #333; border-radius: 6px; padding: 14px 18px; margin-bottom: 14px; page-break-after: always; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
       .print-page:last-child { page-break-after: auto; }
       .print-head { border-bottom: 1.5px solid #222; padding-bottom: 6px; margin-bottom: 10px; display: flex; justify-content: space-between; }
-      .print-body { white-space: pre-wrap; word-break: break-word; font-size: 10.5pt; line-height: 22px; background-image: linear-gradient(to bottom, transparent 21px, #cbd5e1 21px, #cbd5e1 22px); background-size: 100% 22px; min-height: 180px; }
+      .print-body { white-space: pre-wrap; word-break: break-word; font-size: 10.5pt; line-height: 22px; background-image: linear-gradient(to bottom, transparent 21px, rgba(0,0,0,0.18) 21px, rgba(0,0,0,0.18) 22px); background-size: 100% 22px; min-height: 180px; }
     }
   </style>
 </head>
@@ -251,7 +252,7 @@
     </div>
   </div>
 
-  <!-- Config: Supabase Auth & Senha das Notas -->
+  <!-- Config: Supabase Auth -->
   <div class="modal-overlay" id="sb-modal">
     <div class="modal-box">
       <div class="modal-title">🛡️ Acesso &amp; Supabase</div>
@@ -264,14 +265,6 @@
         <button type="button" class="btn danger" id="sb-logout" style="display:none;margin-right:auto;">Sair</button>
         <button type="button" class="btn ghost" id="sb-signup">Cadastrar</button>
         <button type="button" class="btn primary" id="sb-login">Entrar</button>
-      </div>
-
-      <div class="divider"></div>
-      <div class="modal-title">🔑 Senha das Notas Protegidas</div>
-      <div class="field"><label for="new-lock-pass">Nova senha (atual padrão: stephanie)</label><input type="password" id="new-lock-pass" placeholder="Digite a nova senha"></div>
-      <div class="status-msg" id="lock-status"></div>
-      <div class="modal-actions">
-        <button type="button" class="btn ghost" id="btn-change-lock">Alterar Senha</button>
         <button type="button" class="btn ghost" id="sb-close">Fechar</button>
       </div>
     </div>
@@ -282,25 +275,40 @@
   <script>
     const NOTE_COLORS = [
       { id: 'c01', name: 'Branco Papel', bg: '#ffffff', order: 1 },
-      { id: 'c02', name: 'Amarelo Creme', bg: '#fef9c3', order: 2 },
-      { id: 'c03', name: 'Azul Céu', bg: '#e0f2fe', order: 3 },
-      { id: 'c04', name: 'Verde Menta', bg: '#dcfce7', order: 4 },
-      { id: 'c05', name: 'Rosa Pétala', bg: '#ffe4e6', order: 5 },
-      { id: 'c06', name: 'Lilás Lavanda', bg: '#f3e8ff', order: 6 },
-      { id: 'c07', name: 'Pêssego Suave', bg: '#ffedd5', order: 7 },
-      { id: 'c08', name: 'Turquesa Água', bg: '#ccfbf1', order: 8 },
-      { id: 'c09', name: 'Cinza Nuvem', bg: '#f1f5f9', order: 9 },
-      { id: 'c10', name: 'Areia Dourada', bg: '#fef3c7', order: 10 }
+      { id: 'c02', name: 'Coral Suave', bg: '#ff8080', order: 2 },
+      { id: 'c03', name: 'Âmbar Claro', bg: '#fabb55', order: 3 },
+      { id: 'c04', name: 'Amarelo Pastel', bg: '#ffff57', order: 4 },
+      { id: 'c05', name: 'Verde Claro', bg: '#8aff78', order: 5 },
+      { id: 'c06', name: 'Lavanda', bg: '#9794ff', order: 6 },
+      { id: 'c07', name: 'Orquídea', bg: '#ef94ff', order: 7 },
+      { id: 'c08', name: 'Cinza Médio', bg: '#b8b8b8', order: 8 },
+      { id: 'c09', name: 'Cinza Claro', bg: '#dedede', order: 9 },
+      { id: 'c10', name: 'Ciano Neon', bg: '#03fff7', order: 10 },
+      { id: 'c11', name: 'Laranja Vivo', bg: '#ff9100', order: 11 },
+      { id: 'c12', name: 'Amarelo Vivo', bg: '#ffff00', order: 12 },
+      { id: 'c13', name: 'Verde Neon', bg: '#04ff00', order: 13 },
+      { id: 'c14', name: 'Magenta Neon', bg: '#ff00fb', order: 14 }
     ];
+
+    // Contraste automático do texto conforme a luminância da cor de fundo
+    function getContrastColor(hex) {
+      const clean = String(hex || '#ffffff').replace('#', '');
+      const full = clean.length === 3
+        ? clean.split('').map(c => c + c).join('')
+        : clean;
+      const r = parseInt(full.slice(0, 2), 16) || 255;
+      const g = parseInt(full.slice(2, 4), 16) || 255;
+      const b = parseInt(full.slice(4, 6), 16) || 255;
+      const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+      return luminance > 0.58 ? '#1e293b' : '#ffffff';
+    }
+
+    // Senha interna fixa das notas protegidas (altere apenas aqui no código)
+    const FIXED_LOCK_PASSWORD = 'stephanie';
 
     // Credenciais padrão do Supabase embutidas no código
     const DEFAULT_SB_URL = 'https://cxcpzduqojqeqwtnuofa.supabase.co';
     const DEFAULT_SB_KEY = 'sb_publishable_kQaxXER4aZsENpO1GBYR8w_Fz8iL14m';
-
-    // SHA-256 padrão de "stephanie" (pode ser trocada pela interface em Config)
-    const DEFAULT_LOCK_HASH = '7552d52c16164e972f46bc73452580e9555999f77e1b2680f87726658648f85a';
-    const LOCK_HASH_KEY = 'notas_gsm_lock_hash_v1';
-    const getLockHash = () => localStorage.getItem(LOCK_HASH_KEY) || DEFAULT_LOCK_HASH;
 
     const CFG_KEY = 'notas_gsm_sb_cfg_v1';
     let savedSession = {};
@@ -364,11 +372,6 @@
     };
 
     const getColorObj = id => NOTE_COLORS.find(c => c.id === id) || NOTE_COLORS[0];
-
-    async function sha256Hex(text) {
-      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
-      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
-    }
 
     function setBadge(state, text) {
       const el = document.getElementById('sync-badge');
@@ -557,6 +560,7 @@
         const div = document.createElement('div');
         div.className = 'print-page';
         div.style.backgroundColor = c.bg;
+        div.style.color = getContrastColor(c.bg);
         div.innerHTML = `<div class="print-head"><b>${escapeHtml(n.title)}</b></div><div class="print-body">${/<[a-z][\s\S]*>/i.test(String(n.body || "")) ? n.body : escapeHtml(n.body)}</div>`;
         sheet.appendChild(div);
       });
@@ -594,7 +598,10 @@
 
     function applyColor(id) {
       selectedColor = id;
-      document.getElementById('sheet').style.backgroundColor = getColorObj(id).bg;
+      const bg = getColorObj(id).bg;
+      const sheet = document.getElementById('sheet');
+      sheet.style.backgroundColor = bg;
+      sheet.style.color = getContrastColor(bg);
       document.querySelectorAll('#palette .swatch').forEach(s => s.classList.toggle('selected', s.dataset.id === id));
     }
 
@@ -608,9 +615,10 @@
         const card = document.createElement('div');
         card.className = 'mini-card';
         card.style.backgroundColor = c.bg;
+        card.style.color = getContrastColor(c.bg);
         const dt = n.createdAt ? new Date(n.createdAt).toLocaleDateString('pt-BR') : '';
         card.innerHTML = n.locked
-          ? `<div class="mini-locked"><div style="font-size:1.7rem;">🔒</div><div>Protegida</div></div>`
+          ? `<div><div class="mini-title">🔒 ${escapeHtml(n.title)}</div><div class="mini-locked"><div style="font-size:1.3rem;">🔒</div><div>Protegida</div></div></div>`
           : `<div><div class="mini-title">${escapeHtml(n.title)}</div><div class="mini-body">${escapeHtml(stripHtml(n.body))}</div></div>`;
         const footer = document.createElement('div');
         footer.className = 'mini-footer';
@@ -757,11 +765,10 @@
       printNotes([{ title: document.getElementById('note-title').value.trim() || 'Nota sem título', body: getEditorBody(), colorId: selectedColor }]);
     });
 
-    // Senha das notas
+    // Senha das notas (fixa no código)
     document.getElementById('pass-cancel').addEventListener('click', () => document.getElementById('pass-modal').classList.remove('show'));
-    document.getElementById('pass-ok').addEventListener('click', async () => {
-      const h = await sha256Hex(document.getElementById('pass-input').value);
-      if (h === getLockHash()) {
+    document.getElementById('pass-ok').addEventListener('click', () => {
+      if (document.getElementById('pass-input').value === FIXED_LOCK_PASSWORD) {
         document.getElementById('pass-modal').classList.remove('show');
         if (unlockCb) unlockCb();
         unlockCb = null;
@@ -769,20 +776,8 @@
         document.getElementById('pass-error').textContent = 'Senha incorreta.';
       }
     });
-
-    document.getElementById('btn-change-lock').addEventListener('click', async () => {
-      const val = document.getElementById('new-lock-pass').value;
-      const st = document.getElementById('lock-status');
-      if (!val || val.length < 3) {
-        st.className = 'status-msg err';
-        st.textContent = 'Use pelo menos 3 caracteres.';
-        return;
-      }
-      const hash = await sha256Hex(val);
-      localStorage.setItem(LOCK_HASH_KEY, hash);
-      document.getElementById('new-lock-pass').value = '';
-      st.className = 'status-msg ok';
-      st.textContent = 'Senha alterada neste dispositivo!';
+    document.getElementById('pass-input').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') document.getElementById('pass-ok').click();
     });
 
     // Impressão seletiva
@@ -793,7 +788,7 @@
         const c = getColorObj(n.colorId);
         const lbl = document.createElement('label');
         lbl.className = 'check-item';
-        lbl.innerHTML = `<input type="checkbox" value="${n.id}" checked><span class="dot" style="background:${c.bg}"></span><span>${escapeHtml(n.locked ? '🔒 Protegida' : n.title)}</span>`;
+        lbl.innerHTML = `<input type="checkbox" value="${n.id}" checked><span class="dot" style="background:${c.bg}"></span><span>${escapeHtml(n.locked ? '🔒 ' + n.title : n.title)}</span>`;
         box.appendChild(lbl);
       });
       document.getElementById('print-modal').classList.add('show');
@@ -867,7 +862,6 @@
       document.getElementById('sb-url').value = sbSession.url || DEFAULT_SB_URL;
       document.getElementById('sb-key').value = sbSession.key || DEFAULT_SB_KEY;
       document.getElementById('sb-status').textContent = '';
-      document.getElementById('lock-status').textContent = '';
       document.getElementById('sb-modal').classList.add('show');
     });
     document.getElementById('sb-close').addEventListener('click', () => document.getElementById('sb-modal').classList.remove('show'));
